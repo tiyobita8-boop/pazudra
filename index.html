@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パズドラ風パズル</title>
+
+<style>
+body{
+  text-align:center;
+  font-family:sans-serif;
+}
+
+#info{
+  font-size:18px;
+  margin:10px;
+}
+
+#grid{
+  display:grid;
+  grid-template-columns:repeat(6, 50px);
+  gap:2px;
+  justify-content:center;
+  touch-action:none;
+}
+
+.cell{
+  width:50px;
+  height:50px;
+  border-radius:10px;
+}
+
+.red{background:#ff4d4d;}
+.blue{background:#4da6ff;}
+.green{background:#4dff88;}
+.yellow{background:#ffff66;}
+.purple{background:#c266ff;}
+.heart{background:#ff99cc;}
+
+button{
+  margin:10px;
+  padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🧩 パズドラ風パズル</h2>
+
+<div id="info">
+時間: <span id="time">10</span>秒 |
+コンボ: <span id="combo">0</span>
+</div>
+
+<div id="grid"></div>
+
+<button onclick="startGame()">スタート</button>
+
+<script>
+const colors = ["red","blue","green","yellow","purple","heart"];
+let grid = [];
+let size = 6;
+let selected = null;
+let time = 10;
+let timer;
+let combo = 0;
+
+function createGrid(){
+  const g = document.getElementById("grid");
+  g.innerHTML="";
+  grid = [];
+
+  for(let i=0;i<size*size;i++){
+    let color = colors[Math.floor(Math.random()*colors.length)];
+    grid.push(color);
+
+    let div = document.createElement("div");
+    div.className = "cell " + color;
+    div.dataset.index = i;
+
+    div.addEventListener("touchstart",startMove);
+    div.addEventListener("mousedown",startMove);
+
+    div.addEventListener("touchmove",move);
+    div.addEventListener("mousemove",move);
+
+    div.addEventListener("touchend",endMove);
+    div.addEventListener("mouseup",endMove);
+
+    g.appendChild(div);
+  }
+}
+
+function startMove(e){
+  e.preventDefault();
+  selected = e.target;
+}
+
+function move(e){
+  if(!selected) return;
+
+  let touch = e.touches ? e.touches[0] : e;
+  let elem = document.elementFromPoint(touch.clientX, touch.clientY);
+
+  if(elem && elem.classList.contains("cell") && elem !== selected){
+    let i1 = selected.dataset.index;
+    let i2 = elem.dataset.index;
+
+    [grid[i1], grid[i2]] = [grid[i2], grid[i1]];
+
+    update();
+    selected = elem;
+  }
+}
+
+function endMove(){
+  selected = null;
+  checkMatches();
+}
+
+function update(){
+  const cells = document.querySelectorAll(".cell");
+  cells.forEach((c,i)=>{
+    c.className = "cell " + grid[i];
+  });
+}
+
+function checkMatches(){
+  let matched = Array(size*size).fill(false);
+  let found = false;
+
+  // 横チェック
+  for(let y=0;y<size;y++){
+    for(let x=0;x<size-2;x++){
+      let i = y*size+x;
+      if(grid[i]===grid[i+1] && grid[i]===grid[i+2]){
+        matched[i]=matched[i+1]=matched[i+2]=true;
+        found = true;
+      }
+    }
+  }
+
+  // 縦チェック
+  for(let x=0;x<size;x++){
+    for(let y=0;y<size-2;y++){
+      let i = y*size+x;
+      if(grid[i]===grid[i+size] && grid[i]===grid[i+size*2]){
+        matched[i]=matched[i+size]=matched[i+size*2]=true;
+        found = true;
+      }
+    }
+  }
+
+  if(found){
+    combo++;
+    document.getElementById("combo").textContent = combo;
+
+    for(let i=0;i<grid.length;i++){
+      if(matched[i]){
+        grid[i] = colors[Math.floor(Math.random()*colors.length)];
+      }
+    }
+
+    update();
+    setTimeout(checkMatches,300);
+  }
+}
+
+function startGame(){
+  time = 10;
+  combo = 0;
+  document.getElementById("combo").textContent = combo;
+  document.getElementById("time").textContent = time;
+
+  createGrid();
+
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    time--;
+    document.getElementById("time").textContent = time;
+
+    if(time<=0){
+      clearInterval(timer);
+      alert("終了！コンボ数: " + combo);
+    }
+  },1000);
+}
+
+createGrid();
+</script>
+
+</body>
+</html>
